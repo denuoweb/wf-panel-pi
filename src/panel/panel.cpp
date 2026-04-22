@@ -130,9 +130,8 @@ class WayfirePanel::impl
     WfOption <int> minimal_panel_height {"panel/minimal_height"};
     WfOption <std::string> css_path {"panel/css_path"};
     WfOption <std::string> monitor_num {dock ? "panel/dock_monitor" : "panel/monitor"};
-    WfOption <std::string> left_widgets_opt {"panel/widgets_left"};
+    WfOption <std::string> left_widgets_opt {dock ? "panel/dock_widgets" : "panel/widgets_left"};
     WfOption <std::string> right_widgets_opt {"panel/widgets_right"};
-    WfOption <std::string> dock_widgets_opt {"panel/dock_widgets"};
     WfOption <bool> exclusive {dock ? "panel/dock_exclusive" : "panel/exclusive"};
     WfOption <int> notify_timeout {"panel/notify_timeout"};
     WfOption <bool> notifications {"panel/notify_enable"};
@@ -524,14 +523,10 @@ class WayfirePanel::impl
 
         if (wizard)
         {
-            if (dock)
-            {
-                reload_widgets((std::string) "", left_widgets, left_box);
-                window->hide ();
-            }
+            reload_widgets((std::string) "", left_widgets, left_box);
+            if (dock) window->hide ();
             else
             {
-                reload_widgets((std::string) "", left_widgets, left_box);
                 reload_widgets((std::string) "bluetooth volumepulse squeek", right_widgets, right_box);
                 window->show ();
             }
@@ -540,11 +535,9 @@ class WayfirePanel::impl
 
         left_widgets_opt.set_callback([=] ()
         {
-            if (dock) return;
             reload_widgets((std::string)left_widgets_opt, left_widgets, left_box);
-            if (((std::string) left_widgets_opt).empty () && ((std::string) right_widgets_opt).empty ()) window->hide ();
+            if (((std::string) left_widgets_opt).empty () && (dock || ((std::string) right_widgets_opt).empty ())) window->hide ();
             else window->show ();
-
         });
 
         right_widgets_opt.set_callback([=] ()
@@ -555,18 +548,10 @@ class WayfirePanel::impl
             else window->show ();
         });
 
-        dock_widgets_opt.set_callback([=] ()
-        {
-            if (!dock) return;
-            reload_widgets((std::string)dock_widgets_opt, left_widgets, left_box);
-            if (((std::string) dock_widgets_opt).empty ()) window->hide ();
-            else window->show ();
-        });
-
         if (dock)
         {
-            reload_widgets((std::string)dock_widgets_opt, left_widgets, left_box);
-            if (((std::string) dock_widgets_opt).empty ()) window->hide ();
+            reload_widgets((std::string)left_widgets_opt, left_widgets, left_box);
+            if (((std::string) left_widgets_opt).empty ()) window->hide ();
             else window->show ();
         }
         else
