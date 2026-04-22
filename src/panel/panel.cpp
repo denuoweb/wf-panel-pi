@@ -126,42 +126,39 @@ class WayfirePanel::impl
     WfOption <int> panel_icon_size {"panel/icon_size"};
     WfOption <int> dock_icon_size {"panel/dock_icon_size"};
     WfOption <bool> gestures_touch_only {"panel/gestures_touch_only"};
-    WfOption <std::string> panel_layer {"panel/layer"};
-    WfOption <std::string> dock_layer {"panel/dock_layer"};
+    WfOption <std::string> panel_layer {dock ? "panel/dock_layer" : "panel/layer"};
     WfOption <int> minimal_panel_height {"panel/minimal_height"};
     WfOption <std::string> css_path {"panel/css_path"};
-    WfOption <std::string> monitor_num {"panel/monitor"};
-    WfOption <std::string> dock_monitor_num {"panel/dock_monitor"};
+    WfOption <std::string> monitor_num {dock ? "panel/dock_monitor" : "panel/monitor"};
     WfOption <std::string> left_widgets_opt {"panel/widgets_left"};
     WfOption <std::string> right_widgets_opt {"panel/widgets_right"};
     WfOption <std::string> dock_widgets_opt {"panel/dock_widgets"};
-    WfOption <bool> panel_exclusive {"panel/exclusive"};
-    WfOption <bool> dock_exclusive {"panel/dock_exclusive"};
+    WfOption <bool> exclusive {dock ? "panel/dock_exclusive" : "panel/exclusive"};
     WfOption <int> notify_timeout {"panel/notify_timeout"};
     WfOption <bool> notifications {"panel/notify_enable"};
     WfOption <bool> libnotify {"panel/notify_libnotify"};
 
     std::function<void()> set_panel_layer = [=] ()
     {
-        if ((std::string) (dock ? dock_layer : panel_layer) == "overlay")
+        if ((std::string) (panel_layer) == "overlay")
         {
             gtk_layer_set_layer(window->gobj(), GTK_LAYER_SHELL_LAYER_OVERLAY);
             store_layer (GTK_LAYER_SHELL_LAYER_OVERLAY, dock);
         }
 
-        if ((std::string) (dock ? dock_layer : panel_layer) == "top")
+        if ((std::string) (panel_layer) == "top")
         {
             gtk_layer_set_layer(window->gobj(), GTK_LAYER_SHELL_LAYER_TOP);
             store_layer (GTK_LAYER_SHELL_LAYER_TOP, dock);
         }
 
-        if ((std::string) (dock ? dock_layer : panel_layer) == "bottom")
+        if ((std::string) (panel_layer) == "bottom")
         {
             gtk_layer_set_layer(window->gobj(), GTK_LAYER_SHELL_LAYER_BOTTOM);
             store_layer (GTK_LAYER_SHELL_LAYER_BOTTOM, dock);
         }
 
-        if ((std::string) (dock ? dock_layer : panel_layer) == "background")
+        if ((std::string) (panel_layer) == "background")
         {
             gtk_layer_set_layer(window->gobj(), GTK_LAYER_SHELL_LAYER_BACKGROUND);
             store_layer (GTK_LAYER_SHELL_LAYER_BACKGROUND, dock);
@@ -185,11 +182,11 @@ class WayfirePanel::impl
         {
             gtk_layer_set_anchor(window->gobj(), GTK_LAYER_SHELL_EDGE_LEFT, false);
             gtk_layer_set_anchor(window->gobj(), GTK_LAYER_SHELL_EDGE_RIGHT, false);
-            window->set_auto_exclusive_zone (dock_exclusive);
+            window->set_auto_exclusive_zone (exclusive);
         }
         else
         {
-            if (panel_exclusive && !wizard)
+            if (exclusive && !wizard)
             {
                 gtk_layer_set_anchor(window->gobj(), GTK_LAYER_SHELL_EDGE_LEFT, true);
                 gtk_layer_set_anchor(window->gobj(), GTK_LAYER_SHELL_EDGE_RIGHT, true);
@@ -264,8 +261,7 @@ class WayfirePanel::impl
 
         gtk_layer_set_keyboard_mode (window->gobj(), GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
 
-        if (!dock) monitor_num.set_callback (update_panels);
-        else dock_monitor_num.set_callback (update_panels);
+        monitor_num.set_callback (update_panels);
 
         window->set_name (dock ? "DockToplevel" : "PanelToplevel");
 
@@ -311,8 +307,7 @@ class WayfirePanel::impl
         gesture = add_longpress_default (*window);
 
         set_exclusive ();
-        panel_exclusive.set_callback(set_exclusive);
-        dock_exclusive.set_callback(set_exclusive);
+        exclusive.set_callback(set_exclusive);
 
         window->show_all();
         init_layout();
@@ -667,7 +662,7 @@ class WayfirePanel::impl
         GdkScreen *scr = gdk_display_get_default_screen (dpy);
         GdkMonitor *mon = NULL;
         int try_mon;
-        const char *mnumstr = dock ? ((std::string) dock_monitor_num).c_str() : ((std::string) monitor_num).c_str();
+        const char *mnumstr = ((std::string) monitor_num).c_str();
 
         if (strlen (mnumstr) == 1 && sscanf (mnumstr, "%d", &try_mon) == 1)
         {
